@@ -1,0 +1,50 @@
+[Unit]
+Description=URL Resolution Engine - Token-Gated Storage Platform
+Documentation=https://github.com/your-org/url-resolver
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+Type=notify
+User=appuser
+Group=appuser
+WorkingDirectory=/opt/url-resolver
+
+# Environment
+Environment="PATH=/opt/url-resolver/venv/bin:/usr/local/bin:/usr/bin"
+Environment="PYTHONUNBUFFERED=1"
+EnvironmentFile=-/opt/url-resolver/.env
+
+# Execution
+ExecStart=/opt/url-resolver/venv/bin/uvicorn main:app \
+    --host 0.0.0.0 \
+    --port 8000 \
+    --workers 4 \
+    --log-level info \
+    --access-log
+
+# Restart policy
+Restart=always
+RestartSec=10
+StartLimitInterval=600
+StartLimitBurst=5
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/url-resolver
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Resource limits
+LimitNOFILE=65535
+LimitNPROC=4096
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=url-resolver
+
+[Install]
+WantedBy=multi-user.target
