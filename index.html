@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeraBox Video Player</title>
+    <style>
+        /* ========== GLOBAL RESET & BASE STYLES ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* ========== HEADER SECTION ========== */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header .logo {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 300;
+        }
+
+        /* ========== MAIN CONTAINER ========== */
+        .container {
+            width: 100%;
+            max-width: 900px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* ========== INPUT SECTION ========== */
+        .input-section {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .input-label {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 15px;
+            display: block;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 18px 24px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.25);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 14px;
+            color: #ffffff;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .input-wrapper input:focus {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
+        }
+
+        .play-button {
+            width: 100%;
+            padding: 18px 32px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+            color: #667eea;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .play-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .play-button:active {
+            transform: translateY(0);
+        }
+
+        .play-button:disabled {
+            background: linear-gradient(135deg, #999999 0%, #888888 100%);
+            color: #ffffff;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* ========== LOADING SECTION ========== */
+        .loading-section {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 50px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: none;
+            text-align: center;
+        }
+
+        .loading-section.active {
+            display: block;
+            animation: fadeInScale 0.5s ease-out;
+        }
+
+        .loading-spinner {
+            width: 70px;
+            height: 70px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 25px;
+        }
+
+        .loading-text {
+            font-size: 1.3rem;
+            color: #ffffff;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .loading-substep {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-style: italic;
+        }
+
+        /* ========== VIDEO PLAYER SECTION ========== */
+        .player-section {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: none;
+        }
+
+        .player-section.active {
+            display: block;
+            animation: fadeInScale 0.5s ease-out;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .player-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .reload-button {
+            padding: 10px 20px;
+            font-size: 0.95rem;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .reload-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .player-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            outline: none;
+        }
+
+        /* ========== ALERT MESSAGE ========== */
+        .alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(244, 67, 54, 0.95);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 18px 26px;
+            border-radius: 14px;
+            box-shadow: 0 4px 30px rgba(244, 67, 54, 0.4);
+            display: none;
+            align-items: center;
+            gap: 14px;
+            z-index: 1000;
+            animation: slideInRight 0.4s ease-out;
+            max-width: 380px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .alert.show {
+            display: flex;
+        }
+
+        .alert.success {
+            background: rgba(76, 175, 80, 0.95);
+            box-shadow: 0 4px 30px rgba(76, 175, 80, 0.4);
+        }
+
+        .alert.warning {
+            background: rgba(255, 152, 0, 0.95);
+            box-shadow: 0 4px 30px rgba(255, 152, 0, 0.4);
+        }
+
+        .alert-icon {
+            font-size: 26px;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .alert-message {
+            font-size: 0.9rem;
+            opacity: 0.95;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .alert-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 26px;
+            cursor: pointer;
+            padding: 0;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .alert-close:hover {
+            opacity: 1;
+        }
+
+        /* ========== ANIMATIONS ========== */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* ========== RESPONSIVE DESIGN ========== */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2rem;
+            }
+
+            .header .logo {
+                font-size: 3rem;
+            }
+
+            .input-section {
+                padding: 30px 25px;
+            }
+
+            .play-button {
+                font-size: 1.1rem;
+                padding: 16px 28px;
+            }
+
+            .alert {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+
+            .header {
+                margin-bottom: 30px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .input-section {
+                padding: 25px 20px;
+            }
+
+            .player-header {
+                flex-direction: column;
+                gap: 12px;
+                align-items: flex-start;
+            }
+        }
+
+        /* ========== FOOTER ========== */
+        .footer {
+            margin-top: auto;
+            padding: 30px 20px 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <div class="header">
+        <div class="logo">📦</div>
+        <h1>TeraBox Video Player</h1>
+        <p>Fast & seamless TeraBox video streaming</p>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Input Section -->
+        <div class="input-section">
+            <label class="input-label">Paste your TeraBox video link below:</label>
+            <div class="input-group">
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="teraboxUrl" 
+                        placeholder="https://terabox.com/s/... or https://teraboxapp.com/s/..."
+                        autocomplete="off"
+                    >
+                </div>
+                <button class="play-button" id="playButton">
+                    ▶️ Play Video
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Section -->
+        <div class="loading-section" id="loadingSection">
+            <div class="loading-spinner"></div>
+            <div class="loading-text" id="loadingText">Processing TeraBox link...</div>
+            <div class="loading-substep" id="loadingSubstep">Fetching direct stream URL</div>
+        </div>
+
+        <!-- Video Player Section -->
+        <div class="player-section" id="playerSection">
+            <div class="player-header">
+                <span class="player-title">🎬 Now Playing</span>
+                <button class="reload-button" id="reloadButton">🔄 Load New Video</button>
+            </div>
+            <div class="player-container">
+                <video 
+                    id="videoPlayer" 
+                    controls 
+                    controlsList="nodownload"
+                    preload="metadata"
+                    autoplay
+                >
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Message -->
+    <div class="alert" id="alert">
+        <span class="alert-icon" id="alertIcon">⚠️</span>
+        <div class="alert-content">
+            <div class="alert-title" id="alertTitle">Error</div>
+            <div class="alert-message" id="alertMessage">Something went wrong</div>
+        </div>
+        <button class="alert-close" id="alertClose">&times;</button>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        Made with ❤️ for TeraBox users
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // ========== CONFIGURATION ==========
+        const BACKEND_API_URL = 'http://localhost:3000/api/parse-terabox';
+
+        // ========== DOM ELEMENTS ==========
+        const teraboxUrlInput = document.getElementById('teraboxUrl');
+        const playButton = document.getElementById('playButton');
+        const loadingSection = document.getElementById('loadingSection');
+        const loadingText = document.getElementById('loadingText');
+        const loadingSubstep = document.getElementById('loadingSubstep');
+        const playerSection = document.getElementById('playerSection');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const reloadButton = document.getElementById('reloadButton');
+        const alert = document.getElementById('alert');
+        const alertIcon = document.getElementById('alertIcon');
+        const alertTitle = document.getElementById('alertTitle');
+        const alertMessage = document.getElementById('alertMessage');
+        const alertClose = document.getElementById('alertClose');
+
+        // ========== STATE ==========
+        let alertTimeout;
+
+        // ========== EVENT LISTENERS ==========
+        playButton.addEventListener('click', processTeraBoxUrl);
+        teraboxUrlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') processTeraBoxUrl();
+        });
+        alertClose.addEventListener('click', hideAlert);
+        reloadButton.addEventListener('click', resetPlayer);
+
+        // ========== CORE FUNCTIONS ==========
+
+        /**
+         * Process TeraBox URL and play video
+         */
+        async function processTeraBoxUrl() {
+            const url = teraboxUrlInput.value.trim();
+
+            // Validation: Check if URL is empty
+            if (!url) {
+                showAlert('Empty URL', 'Please paste a TeraBox link', 'error');
+                return;
+            }
+
+            // Validation: Check if it's a TeraBox URL
+            if (!isTeraBoxUrl(url)) {
+                showAlert('Invalid URL', 'Please enter a valid TeraBox or TeraBoxApp link', 'error');
+                return;
+            }
+
+            // Disable button and show loading
+            playButton.disabled = true;
+            playerSection.classList.remove('active');
+            showLoading('Processing TeraBox link...', 'Connecting to extraction service');
+
+            try {
+                // Call backend to parse TeraBox URL
+                showLoading('Fetching video data...', 'Scraping TeraBox page');
+                const result = await fetchTeraBoxDirectUrl(url);
+
+                if (result.success) {
+                    if (result.videoUrl) {
+                        // Direct video URL - load in HTML5 player
+                        showLoading('Direct URL retrieved!', 'Loading video player...');
+                        await playVideo(result.videoUrl);
+                        hideLoading();
+                        showAlert(
+                            'Success!', 
+                            `Video loaded via ${result.method}${result.filename ? '\nFile: ' + result.filename : ''}`,
+                            'success'
+                        );
+                    } else if (result.embedUrl) {
+                        // Iframe fallback
+                        showLoading('Loading embed mode...', 'Creating iframe player...');
+                        await playVideoIframe(result.embedUrl);
+                        hideLoading();
+                        showAlert(
+                            'Embed Mode',
+                            'Video loaded in iframe mode. Direct extraction was not possible.',
+                            'warning'
+                        );
+                    }
+                } else {
+                    throw new Error('No video URL returned from backend');
+                }
+
+            } catch (error) {
+                console.error('Error processing TeraBox URL:', error);
+                hideLoading();
+                playButton.disabled = false;
+                
+                // Show detailed error in alert with proper formatting
+                const errorLines = error.message.split('\n');
+                const errorTitle = errorLines[0];
+                const errorDetails = errorLines.slice(1).join('\n');
+                
+                showAlert(
+                    errorTitle,
+                    errorDetails || 'Unable to extract video. Check console (F12) for details.',
+                    'error'
+                );
+            }
+        }
+
+        /**
+         * Fetch direct video URL from backend
+         */
+        async function fetchTeraBoxDirectUrl(teraboxUrl) {
+            try {
+                console.log('📡 Sending request to backend:', teraboxUrl);
+                
+                const response = await fetch(BACKEND_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: teraboxUrl })
+                });
+
+                const data = await response.json();
+                console.log('📦 Backend response:', data);
+
+                if (response.ok && data.success && data.videoUrl) {
+                    console.log('✅ Direct video URL:', data.videoUrl);
+                    return {
+                        success: true,
+                        videoUrl: data.videoUrl,
+                        method: data.method,
+                        filename: data.filename
+                    };
+                }
+
+                // Extraction failed - show detailed error
+                console.error('❌ Backend extraction failed:', data);
+                
+                // Build detailed error message
+                let errorMsg = data.error || 'Failed to extract video URL';
+                
+                if (data.details && data.details.length > 0) {
+                    errorMsg += '\n\nDetails:\n' + data.details.map((d, i) => `${i + 1}. ${d}`).join('\n');
+                }
+                
+                if (data.troubleshooting && data.troubleshooting.length > 0) {
+                    errorMsg += '\n\nTroubleshooting:\n' + data.troubleshooting.map((t, i) => `• ${t}`).join('\n');
+                }
+
+                // Check if iframe fallback is available
+                if (data.embedUrl) {
+                    const useIframe = confirm(
+                        `${errorMsg}\n\n` +
+                        `Direct extraction failed. Would you like to try loading the video in iframe embed mode?\n\n` +
+                        `Note: This may show TeraBox's original page with ads/interface.`
+                    );
+                    
+                    if (useIframe) {
+                        return {
+                            success: true,
+                            videoUrl: null,
+                            embedUrl: data.embedUrl,
+                            method: 'Iframe Fallback'
+                        };
+                    }
+                }
+
+                throw new Error(errorMsg);
+
+            } catch (error) {
+                console.error('❌ Backend request failed:', error);
+                
+                // Check if backend is running
+                if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    throw new Error('Backend server not running.\n\nPlease start the server:\n1. Open terminal\n2. Run: npm start\n3. Wait for "Server Started" message\n4. Try again');
+                }
+                
+                throw error;
+            }
+        }
+
+        /**
+         * Play video in HTML5 player
+         */
+        async function playVideo(videoUrl) {
+            return new Promise((resolve, reject) => {
+                // Set video source
+                videoPlayer.src = videoUrl;
+
+                // Show player section
+                playerSection.classList.add('active');
+
+                // Scroll to player
+                setTimeout(() => {
+                    playerSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+
+                // Load and play video
+                videoPlayer.load();
+
+                // Handle successful playback
+                videoPlayer.addEventListener('canplay', function onCanPlay() {
+                    playButton.disabled = false;
+                    videoPlayer.removeEventListener('canplay', onCanPlay);
+                    resolve();
+                });
+
+                // Handle playback errors
+                videoPlayer.addEventListener('error', function onError(e) {
+                    console.error('Video playback error:', e);
+                    videoPlayer.removeEventListener('error', onError);
+                    playButton.disabled = false;
+                    reject(new Error('Video playback failed.\n\nPossible reasons:\n• Stream URL is invalid or expired\n• Video format not supported\n• Network connection issues\n\nTry: Generating a new share link from TeraBox'));
+                });
+
+                // Try to autoplay
+                videoPlayer.play().catch(err => {
+                    console.warn('Autoplay blocked:', err);
+                    // Autoplay blocked by browser, but video is ready
+                });
+            });
+        }
+
+        /**
+         * Play video in iframe (fallback mode)
+         */
+        async function playVideoIframe(embedUrl) {
+            return new Promise((resolve) => {
+                // Clear existing player
+                const playerContainer = document.querySelector('.player-container');
+                playerContainer.innerHTML = '';
+                
+                // Create iframe
+                const iframe = document.createElement('iframe');
+                iframe.src = embedUrl;
+                iframe.style.width = '100%';
+                iframe.style.height = '500px';
+                iframe.style.border = 'none';
+                iframe.style.borderRadius = '14px';
+                iframe.allowFullscreen = true;
+                iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                
+                playerContainer.appendChild(iframe);
+                
+                // Show player section
+                playerSection.classList.add('active');
+                playButton.disabled = false;
+                
+                // Scroll to player
+                setTimeout(() => {
+                    playerSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+                
+                resolve();
+            });
+        }
+
+        /**
+         * Check if URL is a TeraBox URL
+         */
+        function isTeraBoxUrl(url) {
+            const teraboxPatterns = [
+                /terabox\.com/i,
+                /teraboxapp\.com/i,
+                /1024terabox\.com/i,
+                /terabox\.tech/i
+            ];
+            
+            return teraboxPatterns.some(pattern => pattern.test(url));
+        }
+
+        /**
+         * Show loading state
+         */
+        function showLoading(mainText, subText) {
+            loadingText.textContent = mainText;
+            loadingSubstep.textContent = subText;
+            loadingSection.classList.add('active');
+        }
+
+        /**
+         * Hide loading state
+         */
+        function hideLoading() {
+            loadingSection.classList.remove('active');
+        }
+
+        /**
+         * Reset player to load new video
+         */
+        function resetPlayer() {
+            playerSection.classList.remove('active');
+            
+            // Reset to video player (in case iframe was used)
+            const playerContainer = document.querySelector('.player-container');
+            playerContainer.innerHTML = `
+                <video 
+                    id="videoPlayer" 
+                    controls 
+                    controlsList="nodownload"
+                    preload="metadata"
+                    autoplay
+                >
+                    Your browser does not support the video tag.
+                </video>
+            `;
+            
+            // Re-assign video player reference
+            const newVideoPlayer = document.getElementById('videoPlayer');
+            if (newVideoPlayer) {
+                videoPlayer = newVideoPlayer;
+            }
+            
+            teraboxUrlInput.value = '';
+            teraboxUrlInput.focus();
+        }
+
+        /**
+         * Show alert message
+         */
+        function showAlert(title, message, type = 'error') {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            
+            // Reset classes
+            alert.classList.remove('success', 'warning');
+            
+            // Set icon and style based on type
+            if (type === 'success') {
+                alertIcon.textContent = '✅';
+                alert.classList.add('success');
+            } else if (type === 'warning') {
+                alertIcon.textContent = '⚠️';
+                alert.classList.add('warning');
+            } else {
+                alertIcon.textContent = '❌';
+            }
+            
+            alert.classList.add('show');
+
+            // Clear existing timeout
+            clearTimeout(alertTimeout);
+
+            // Auto-hide after 5 seconds
+            alertTimeout = setTimeout(hideAlert, 5000);
+        }
+
+        /**
+         * Hide alert message
+         */
+        function hideAlert() {
+            alert.classList.remove('show');
+            clearTimeout(alertTimeout);
+        }
+
+        // ========== INITIALIZATION ==========
+        console.log('📦 TeraBox Video Player initialized');
+        console.log('🌐 Backend API:', BACKEND_API_URL);
+    </script>
+</body>
+</html>
